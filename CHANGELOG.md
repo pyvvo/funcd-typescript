@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/pyvvo/funcd-typescript/compare/v0.37.0...v0.38.0) (2026-12-27)
+
+
+### Features
+
+* **shim:** context.secret reads one named Secret, and secret-writer writes a Store ([#130](https://github.com/pyvvo/funcd-typescript/issues/130)) ([96286c1](https://github.com/pyvvo/funcd-typescript/commit/96286c1842891d6c308befec8f97777af08e51b2))
+
 ## [0.37.0](https://github.com/pyvvo/funcd-typescript/compare/v0.36.0...v0.37.0) (2026-11-27)
 
 
