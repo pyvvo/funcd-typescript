@@ -5625,7 +5625,7 @@ var HonoRequest = class {
    * ```
    */
   json() {
-    return this.#cachedBody("text").then((text) => JSON.parse(text));
+    return this.#cachedBody("text").then((text2) => JSON.parse(text2));
   }
   /**
    * `.text()` can parse Request body of type `text/plain`
@@ -6191,9 +6191,9 @@ var Context = class {
    * })
    * ```
    */
-  text = (text, arg, headers) => {
-    return !this.#preparedHeaders && !this.#status && !arg && !headers && !this.finalized ? new Response(text) : this.#newResponse(
-      text,
+  text = (text2, arg, headers) => {
+    return !this.#preparedHeaders && !this.#status && !arg && !headers && !this.finalized ? new Response(text2) : this.#newResponse(
+      text2,
       arg,
       setDefaultContentType(TEXT_PLAIN, headers)
     );
@@ -7277,8 +7277,8 @@ function resolvePreview(mod) {
   return candidate;
 }
 function toWire(result) {
-  const text = JSON.stringify(result);
-  return text === void 0 ? null : JSON.parse(text);
+  const text2 = JSON.stringify(result);
+  return text2 === void 0 ? null : JSON.parse(text2);
 }
 function dropBrokenPipes() {
   for (const stream of [process.stdout, process.stderr]) {
@@ -7518,13 +7518,13 @@ function boundedStringify(value, budget) {
     budget.left = left;
     budget.kept = kept;
     budget.cut = cut;
-    let text;
+    let text2;
     try {
-      text = String(value);
+      text2 = String(value);
     } catch {
-      text = "[Unserializable]";
+      text2 = "[Unserializable]";
     }
-    return fitText(budget, text);
+    return fitText(budget, text2);
   }
   return out.join("");
 }
@@ -7907,14 +7907,14 @@ function makeInvoke(opts = {}) {
         );
         res.on("data", (c) => chunks.push(c));
         res.on("end", () => {
-          const text = Buffer.concat(chunks).toString("utf8");
+          const text2 = Buffer.concat(chunks).toString("utf8");
           if (status >= 200 && status < 300) {
             let out;
             try {
-              out = text ? JSON.parse(text) : null;
+              out = text2 ? JSON.parse(text2) : null;
             } catch (err) {
               fail4(
-                new Error(`context.invoke("${alias}") failed: ${status} reply is not JSON: ${text}`, { cause: err }),
+                new Error(`context.invoke("${alias}") failed: ${status} reply is not JSON: ${text2}`, { cause: err }),
                 status
               );
               return;
@@ -7922,7 +7922,7 @@ function makeInvoke(opts = {}) {
             span?.end("OK", "", status);
             resolve(out);
           } else {
-            fail4(new Error(`context.invoke("${alias}") failed: ${status} ${text}`), status);
+            fail4(new Error(`context.invoke("${alias}") failed: ${status} ${text2}`), status);
           }
         });
       }
@@ -8044,9 +8044,9 @@ var enc = encodeURIComponent;
 var keyPath = (binding, key) => `/kv/${enc(binding)}/${key.split("/").map(enc).join("/")}`;
 var fail = (verb, r) => new Error(`context.kv.${verb} failed: ${r.status} ${r.body.toString("utf8")}`);
 var ok = (r) => r.status >= 200 && r.status < 300;
-var json2 = (verb, r, text) => {
+var json2 = (verb, r, text2) => {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch (err) {
     throw new Error(`context.kv.${verb} failed: ${r.status} reply is not JSON: ${err.message}`, {
       cause: err
@@ -8137,10 +8137,10 @@ function makeSQL(member) {
     const path2 = `/sql/${encodeURIComponent(alias)}/${verb}`;
     const body = Buffer.from(JSON.stringify({ statements }), "utf8");
     const r = await send("context.sql", "POST", path2, body, member, "application/json");
-    const text = r.body.toString("utf8");
-    if (r.status < 200 || r.status >= 300) throw new Error(`context.sql.${verb} failed: ${r.status} ${text}`);
+    const text2 = r.body.toString("utf8");
+    if (r.status < 200 || r.status >= 300) throw new Error(`context.sql.${verb} failed: ${r.status} ${text2}`);
     try {
-      return JSON.parse(text).results;
+      return JSON.parse(text2).results;
     } catch (err) {
       throw new Error(`context.sql.${verb} failed: ${r.status} reply is not JSON: ${err.message}`, {
         cause: err
@@ -8174,9 +8174,9 @@ var enc2 = encodeURIComponent;
 var keyPath2 = (binding, key) => `/blob/${enc2(binding)}/${key.split("/").map(enc2).join("/")}`;
 var fail2 = (verb, r) => new Error(`context.blob.${verb} failed: ${r.status} ${r.body.toString("utf8")}`);
 var ok2 = (r) => r.status >= 200 && r.status < 300;
-var json3 = (verb, r, text) => {
+var json3 = (verb, r, text2) => {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch (err) {
     throw new Error(`context.blob.${verb} failed: ${r.status} reply is not JSON: ${err.message}`, {
       cause: err
@@ -8242,28 +8242,39 @@ var json4 = (verb, r) => {
     });
   }
 };
-var keyPath3 = (binding, key) => `/secret/${encodeURIComponent(binding)}/${encodeURIComponent(key)}`;
+var enc3 = encodeURIComponent;
+var keyPath3 = (binding, key) => `/secret/${enc3(binding)}/${enc3(key)}`;
 var written = (r) => r.status >= 200 && r.status < 300;
+var text = (verb, what, v) => {
+  if (typeof v !== "string") throw new TypeError(`context.secret.${verb}: ${what} must be a string, got ${typeof v}`);
+  return v;
+};
 function makeSecret(member) {
   return {
-    async get(key) {
-      const r = await send("context.secret", "GET", `/secret/${encodeURIComponent(key)}`, void 0, member);
+    async get(...args) {
+      const named = args.length > 1;
+      const first = text("get", named ? "the binding" : "the key", args[0]);
+      const path2 = named ? keyPath3(first, text("get", "the key", args[1])) : `/secret/${enc3(first)}`;
+      const r = await send("context.secret", "GET", path2, void 0, member);
       if (r.status === 404) return void 0;
       if (r.status !== 200) throw fail3("get", r);
       return json4("get", r).value;
     },
-    async list() {
-      const r = await send("context.secret", "GET", "/secret", void 0, member);
+    async list(...args) {
+      const path2 = args.length > 0 ? `/secret?binding=${enc3(text("list", "the binding", args[0]))}&prefix=${enc3(args[1] ?? "")}` : "/secret";
+      const r = await send("context.secret", "GET", path2, void 0, member);
       if (r.status !== 200) throw fail3("list", r);
       return json4("list", r).keys;
     },
     async put(binding, key, value) {
-      const body = Buffer.from(JSON.stringify({ value }), "utf8");
-      const r = await send("context.secret", "PUT", keyPath3(binding, key), body, member, "application/json");
+      const path2 = keyPath3(text("put", "the binding", binding), text("put", "the key", key));
+      const body = Buffer.from(JSON.stringify({ value: text("put", "the value", value) }), "utf8");
+      const r = await send("context.secret", "PUT", path2, body, member, "application/json");
       if (!written(r)) throw fail3("put", r);
     },
     async del(binding, key) {
-      const r = await send("context.secret", "DELETE", keyPath3(binding, key), void 0, member);
+      const path2 = keyPath3(text("del", "the binding", binding), text("del", "the key", key));
+      const r = await send("context.secret", "DELETE", path2, void 0, member);
       if (!written(r)) throw fail3("del", r);
     }
   };
@@ -8376,10 +8387,10 @@ function makeAddon(opts = {}) {
   };
 }
 function refusal(alias, status, headers, body) {
-  const text = body.toString("utf8");
-  let problem = { type: "about:blank", title: "", status, detail: text };
+  const text2 = body.toString("utf8");
+  let problem = { type: "about:blank", title: "", status, detail: text2 };
   try {
-    const parsed2 = JSON.parse(text);
+    const parsed2 = JSON.parse(text2);
     problem = {
       type: parsed2.type ?? "about:blank",
       title: parsed2.title ?? "",
@@ -8406,15 +8417,15 @@ var JobError = class extends Error {
   }
 };
 function refusal2(call, r) {
-  const text = r.body.toString("utf8");
-  let problem = { type: "about:blank", title: "", status: r.status, detail: text };
+  const text2 = r.body.toString("utf8");
+  let problem = { type: "about:blank", title: "", status: r.status, detail: text2 };
   try {
-    const parsed2 = JSON.parse(text);
+    const parsed2 = JSON.parse(text2);
     problem = {
       type: parsed2.type ?? "about:blank",
       title: parsed2.title ?? "",
       status: parsed2.status ?? r.status,
-      detail: parsed2.detail ?? text
+      detail: parsed2.detail ?? text2
     };
   } catch {
   }
@@ -8475,17 +8486,17 @@ var socketReport = (reason, message) => ({
   reason,
   message
 });
-function judge(status, text) {
+function judge(status, text2) {
   if (status === 200 || status === 404) return void 0;
   if (status === 503) {
     try {
-      const report = JSON.parse(text);
+      const report = JSON.parse(text2);
       if (typeof report?.kind === "string" && report.kind !== "") return report;
     } catch {
     }
-    return socketReport("Unreachable", `GET ${path} answered 503 without a dependency report: ${text}`);
+    return socketReport("Unreachable", `GET ${path} answered 503 without a dependency report: ${text2}`);
   }
-  return socketReport("Unreachable", `GET ${path} answered ${status}: ${text}`);
+  return socketReport("Unreachable", `GET ${path} answered ${status}: ${text2}`);
 }
 function checkDependencies(member, signal) {
   return new Promise((resolve) => {
@@ -8592,8 +8603,8 @@ function createApp(handler, trace = {}, health = {}, jobOpts = {}) {
     const deadline = deadlineFrom(c.req.header("x-funcd-timeout-ms"));
     let event;
     try {
-      const text = await c.req.text();
-      event = text ? JSON.parse(text) : {};
+      const text2 = await c.req.text();
+      event = text2 ? JSON.parse(text2) : {};
     } catch {
       return c.text("invalid CloudEvent JSON", 400);
     }

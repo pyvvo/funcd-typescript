@@ -1,4 +1,4 @@
-# token-user: a Function that declares and binds the Secret demo-token but does not own it. Each call reads the key
+# token-user: a Function that declares and binds the Store demo-token but does not own it. Each call reads the entry
 # TOKEN and tries to write it, which funcd refuses until a role allows it.
 # region function
 apiVersion: funcd.io/v1alpha1
@@ -15,8 +15,6 @@ spec:
     minReplicas: 1
   secrets:
     - name: demo-token
-      keys:
-        - TOKEN
   bindings:
     secret:
       - demo-token

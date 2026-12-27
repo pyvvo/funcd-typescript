@@ -34,7 +34,8 @@ const { url, token } = context.lake.get('lake');
 `config` holds the keys of the Function's bound ConfigMaps and `secret` those of its Secrets; a key a secret overrides
 reads only through `secret`, and an unbound key reads as `undefined`. `list()` returns the bound keys, sorted.
 `secret` asks funcd on every call (funcd ADR-0249), so its methods return Promises and no secret sits in the worker's
-environment. `lake.get(alias)` throws an Error naming the alias when it is not bound.
+environment. A Secret of type `Store` holds what functions write (funcd ADR-0379): `secret.put(binding, key, value)`,
+`secret.get(binding, key)`, `secret.list(binding, prefix)` and `secret.del(binding, key)` name it. `lake.get(alias)` throws an Error naming the alias when it is not bound.
 
 ## Serve HTTP from a function
 

@@ -1,4 +1,4 @@
-# token-user-writes: the role Secret Data Writer on the Secret demo-token, for the Function token-user. Once it is
+# token-user-writes: the role Secret Data Writer on the Store demo-token, for the Function token-user. Once it is
 # applied, token-user writes the keys of demo-token as the owner does.
 # region grant
 apiVersion: funcd.io/v1alpha1
