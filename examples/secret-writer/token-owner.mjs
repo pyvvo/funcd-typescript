@@ -8,7 +8,7 @@ async function handle(ctx, event) {
 		await ctx.secret.del("demo-token", "TOKEN");
 		await ctx.secret.del("demo-token", "TOKEN");
 	}
-	return { token: await ctx.secret.get("TOKEN") ?? null };
+	return { token: await ctx.secret.get("demo-token", "TOKEN") ?? null };
 }
 //#endregion
 export { handle };

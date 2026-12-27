@@ -1,4 +1,4 @@
-# token-owner: the owner of the Secret demo-token, which it declares and binds. Each call writes or deletes the key
+# token-owner: the owner of the Store demo-token, which it declares and binds. Each call writes or deletes the entry
 # TOKEN.
 # region function
 apiVersion: funcd.io/v1alpha1
@@ -15,8 +15,6 @@ spec:
     minReplicas: 1
   secrets:
     - name: demo-token
-      keys:
-        - TOKEN
   bindings:
     secret:
       - demo-token

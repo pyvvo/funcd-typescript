@@ -1,4 +1,4 @@
-// token-owner: the owner of the Secret demo-token. Each call writes the key TOKEN or deletes it, then returns TOKEN as
+// token-owner: the owner of the Store demo-token. Each call writes the key TOKEN or deletes it, then returns TOKEN as
 // the next read returns it.
 // #region handler
 import type { CloudEvent, FunctionContext } from '@funcd-dev/shim';
@@ -20,9 +20,9 @@ export async function handle(ctx: FunctionContext, event: CloudEvent<FuncInput>)
     await ctx.secret.put('demo-token', 'TOKEN', input.value ?? '');
   } else if (input?.op === 'delete') {
     await ctx.secret.del('demo-token', 'TOKEN');
-    // TOKEN is gone now: deleting a key that the Secret does not hold succeeds too.
+    // TOKEN is gone now: deleting a key that the Store does not hold succeeds too.
     await ctx.secret.del('demo-token', 'TOKEN');
   }
-  return { token: (await ctx.secret.get('TOKEN')) ?? null };
+  return { token: (await ctx.secret.get('demo-token', 'TOKEN')) ?? null };
 }
 // #endregion handler

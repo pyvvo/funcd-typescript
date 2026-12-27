@@ -1,6 +1,6 @@
-// Scenario tests for context.secret on funcd's local API (funcd ADR-0249, ADR-0327): its reads and writes, over a
-// fake funcd that binds Secret api-keys (STRIPE_KEY sk, MODE prod) and ConfigMap app-settings (MODE dev, so funcd
-// lists no MODE in FUNCD_CONFIG_KEYS).
+// Scenario tests for context.secret on funcd's local API (funcd ADR-0249, ADR-0327, ADR-0379): its reads and writes,
+// over a fake funcd that binds Secret api-keys (STRIPE_KEY sk, MODE prod) and ConfigMap app-settings (MODE dev, so
+// funcd lists no MODE in FUNCD_CONFIG_KEYS), or the Store connections.
 import assert from 'node:assert/strict';
 import { type TestContext, test } from 'node:test';
 
@@ -74,4 +74,65 @@ test('a refused write rejects, naming the call and its status', async (t) => {
   await fakeDependencies(t, () => ({ status: 403, body: '{"title":"Forbidden"}' }));
   await assert.rejects(makeSecret().put('oauth', 'TOKEN', 't2'), /context\.secret\.put failed: 403/);
   await assert.rejects(makeSecret().del('oauth', 'TOKEN'), /context\.secret\.del failed: 403/);
+});
+
+/** storeAPI answers the routes that name the Store connections from entries, as funcd's Facade does. */
+function storeAPI(t: TestContext, entries: Record<string, string>): Promise<FakeAPI> {
+  return fakeDependencies(t, (_member, url) => {
+    const { pathname, searchParams } = new URL(url, 'http://funcd');
+    if (pathname === '/secret') {
+      const names = Object.keys(entries).filter((n) => n.startsWith(searchParams.get('prefix') ?? ''));
+      return { status: 200, body: JSON.stringify({ keys: names.sort() }) };
+    }
+    const name = decodeURIComponent(pathname.replace(/^\/secret\/connections\//, ''));
+    if (!(name in entries)) return { status: 404, body: '{"title":"Not Found"}' };
+    return { status: 200, body: JSON.stringify({ value: entries[name] }) };
+  });
+}
+
+test('scenario store-entry-round-trip: get and list name the Store, and a key with a slash is one key', async (t) => {
+  const api = await storeAPI(t, { 'lea/drive/s42': 't1', 'lea/mail/s7': 't2', 'max/drive/s1': 't3' });
+  const secret = makeSecret('member-a');
+  assert.equal(await secret.get('connections', 'lea/drive/s42'), 't1');
+  assert.deepEqual(await secret.list('connections', 'lea/'), ['lea/drive/s42', 'lea/mail/s7']);
+  assert.deepEqual(await secret.list('connections'), ['lea/drive/s42', 'lea/mail/s7', 'max/drive/s1']);
+  assert.deepEqual(api.calls, [
+    'GET /secret/connections/lea%2Fdrive%2Fs42 member-a',
+    'GET /secret?binding=connections&prefix=lea%2F member-a',
+    'GET /secret?binding=connections&prefix= member-a',
+  ]);
+});
+
+test('scenario missing-is-not-failed: only a key that does not exist reads as undefined', async (t) => {
+  await storeAPI(t, {});
+  assert.equal(await makeSecret().get('connections', 'lea/drive/s42'), undefined);
+  assert.deepEqual(await makeSecret().list('connections', 'lea/'), []);
+});
+
+for (const status of [403, 503]) {
+  test(`scenario missing-is-not-failed: a ${status} on a named Secret rejects, for a read as for a write`, async (t) => {
+    await fakeDependencies(t, () => ({ status, body: '{"detail":"EncryptionKeyMissing"}' }));
+    const secret = makeSecret();
+    const failed = (verb: string) => new RegExp(`context\\.secret\\.${verb} failed: ${status} .*EncryptionKeyMissing`);
+    await assert.rejects(secret.get('connections', 'a'), failed('get'));
+    await assert.rejects(secret.list('connections', 'a'), failed('list'));
+    await assert.rejects(secret.put('connections', 'a', 'v'), failed('put'));
+    await assert.rejects(secret.del('connections', 'a'), failed('del'));
+  });
+}
+
+test('an argument that is no string throws before any request, so an undefined id reads no other key', async (t) => {
+  const api = await storeAPI(t, { undefined: 'wrong' });
+  const secret = makeSecret();
+  const missing = undefined as unknown as string;
+  await assert.rejects(
+    secret.get('connections', missing),
+    /context\.secret\.get: the key must be a string, got undefined/,
+  );
+  await assert.rejects(secret.get(missing), /context\.secret\.get: the key must be a string/);
+  await assert.rejects(secret.list(missing), /context\.secret\.list: the binding must be a string/);
+  await assert.rejects(secret.put('connections', missing, 'v'), /context\.secret\.put: the key must be a string/);
+  await assert.rejects(secret.put('connections', 'a', missing), /context\.secret\.put: the value must be a string/);
+  await assert.rejects(secret.del('connections', missing), /context\.secret\.del: the key must be a string/);
+  assert.deepEqual(api.calls, []);
 });

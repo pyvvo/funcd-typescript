@@ -1,4 +1,4 @@
-// token-user: a Function that binds the Secret demo-token but does not own it. Each call reads the key TOKEN, then
+// token-user: a Function that binds the Store demo-token but does not own it. Each call reads the key TOKEN, then
 // tries to write the call's value into it, which funcd refuses until a role allows it.
 // #region handler
 import type { CloudEvent, FunctionContext } from '@funcd-dev/shim';
@@ -14,12 +14,12 @@ export interface FuncOutput {
 }
 
 export async function handle(ctx: FunctionContext, event: CloudEvent<FuncInput>): Promise<FuncOutput> {
-  const token = (await ctx.secret.get('TOKEN')) ?? null;
+  const token = (await ctx.secret.get('demo-token', 'TOKEN')) ?? null;
   try {
     await ctx.secret.put('demo-token', 'TOKEN', event.data?.value ?? '');
   } catch (err) {
     return { token, error: (err as Error).message };
   }
-  return { token: (await ctx.secret.get('TOKEN')) ?? null };
+  return { token: (await ctx.secret.get('demo-token', 'TOKEN')) ?? null };
 }
 // #endregion handler
